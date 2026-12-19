@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test engine (logica pura)
+        run: node tests/test-engine.js
+
+      - name: Test coerenza traduzioni EN/IT
+        run: node tests/test-i18n-content.js
+
+      - name: Installa jsdom (per i test E2E)
+        run: npm install --no-save --no-package-lock --loglevel=error jsdom
+
+      - name: Test E2E (jsdom)
+        run: node tests/run-e2e.js
+
+      - name: Test render contenuti italiani (jsdom)
+        run: node tests/run-it-render.js

@@ -37,19 +37,30 @@
         `js/curriculum-it-3.js` (level1-assessment) — 5 moduli, 30 domande
       - id domanda, tipo, ordine opzioni e indici risposta identici all'inglese
         (progresso salvato e coda di ripasso restano validi); blocchi di codice verbatim
-- [x] Test coerenza traduzioni: `/tmp/opencode/test-i18n-content.js` — 228/228 PASS
+- [x] Test coerenza traduzioni: `tests/test-i18n-content.js` — 229/229 PASS
       (fallback EN, sostituzione IT, struttura identica, metadati invariati, cache per lingua)
-- [x] Test render IT end-to-end: `/tmp/opencode/test-it-render.js` — 16/16 PASS
+- [x] Test render IT end-to-end: `tests/run-it-render.js` + `tests/it-render.js` — 16/16 PASS
       (toggle EN↔IT, titolo/sezioni/obiettivi/esercizio/quiz in italiano, meccanica quiz OK,
       ritorno a EN ripristina i contenuti inglesi)
 - [x] Regressioni verdi dopo ogni fase: engine 47/47, E2E 33/33
+- [x] **Quick win — pubblicazione e CI:**
+      - repo pubblico https://github.com/riccaruf/tech_sec (commit iniziale 4dff3e4)
+      - GitHub Pages attivo: https://riccaruf.github.io/tech_sec/ (branch main, path /)
+      - CI GitHub Actions (`.github/workflows/ci.yml`): engine + coerenza i18n + E2E + render IT
+      - `README.md` in italiano; test i18n spostati da /tmp/opencode dentro `tests/` (path relativi)
+      - `.gitignore`: esclude `*.bak` (backup file corrotto) e node_modules
 
 ## Da fare
-- [ ] **Traduzione contenuti — fasi rimanenti** (stesso schema di curriculum-it-*.js):
-      - Level 2: security-principles, crypto-fundamentals, authn-authz, owasp-vulns, level2-assessment
-      - Level 3: network-defense, cloud-basics, appsec-basics, level3-assessment
-      - Level 4: blue-team, red-team, forensics, grc
-      - poi: test i18n-aware per i nuovi moduli + aggiornamento STATUS.md a ogni fase
+- [ ] **Piano di evoluzione** (accordato 2026-01-19, in ordine):
+      - [x] H0 quick win: Pages + CI + README
+      - [ ] H1a: traduzione IT Livelli 2–4 (13 moduli, 75 domande)
+      - [ ] H1b: approfondimento contenuti (da ~450 a ~1500+ parole per lezione,
+            quiz 5→8-10 domande) — prima tradurre lo snapshot, poi approfondire
+      - [ ] H2: SRS sulla coda di ripasso, export/import progressi JSON,
+            ricerca full-text, certificato per livello
+      - [ ] H3: nuovi moduli (social engineering, IR, SIEM, container, mobile,
+            OSINT), lab interattivi, nuovi tipi di domanda (ordina/abbina/completa)
+      - [ ] H4: PWA offline + installabile, accessibilità
 - [ ] Test manuale su device reali (iOS/Android) — jsdom copre la logica, non il rendering
 - [ ] Valutare roadmap più "mobile-first" su schermi < 500px (ora: scroll orizzontale)
 - [ ] Cancellare `js/curriculum.js.bak` quando la riparazione è confermata stabile
@@ -61,13 +72,13 @@
 ```bash
 # engine (logica pura, nessuna dipendenza)
 node tests/test-engine.js
-# E2E (richiede jsdom: npm install jsdom in /tmp/opencode)
-NODE_PATH=/tmp/opencode/node_modules node tests/run-e2e.js
 # coerenza traduzioni EN/IT (nessuna dipendenza)
-node /tmp/opencode/test-i18n-content.js
-# render contenuti italiani end-to-end (richiede jsdom)
-NODE_PATH=/tmp/opencode/node_modules node /tmp/opencode/test-it-render.js
+node tests/test-i18n-content.js
+# E2E + render IT (richiede jsdom: npm install jsdom --no-save)
+NODE_PATH=/tmp/opencode/node_modules node tests/run-e2e.js
+NODE_PATH=/tmp/opencode/node_modules node tests/run-it-render.js
 ```
+In CI girano automaticamente tutte e quattro le suite a ogni push.
 
 ## Note
 - Ordine di caricamento in index.html: store.js → i18n.js → curriculum.js →
