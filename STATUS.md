@@ -1,0 +1,77 @@
+# STATUS — tech_sec repair
+
+## Fatto
+- [x] Verifica completa progetto + REPORT.md (bug B1–B4, ricetta, contratti)
+- [x] `js/curriculum.js` ricostruito (backup in `js/curriculum.js.bak`):
+      18 moduli, 105 quiz, 2810 XP, 575 min — sintassi OK, DAG prerequisiti OK
+- [x] B2 fix: placeholder `&lt;u&gt;`/`&lt;p&gt;` al posto di `u`/`p` indefiniti
+- [x] B3 fix: node `level2-assessment` aggiunto a NODES (18 nodi = 18 moduli)
+- [x] B4 fix: layout a 7 file, viewBox 1200×840, nessuna sovrapposizione/overflow
+- [x] `js/engine.js` — macchina a stati, grading, XP derivato, review queue (no DOM)
+- [x] `js/roadmap.js` — SVG (zone, nodi, archi Bézier, filtri, legenda, pannello dettaglio, tastiera)
+- [x] `js/app.js` — router roadmap/modulo/progressi, chip XP, tema, reset, toast, resume, quiz runner
+- [x] Bug trovati dai test e corretti:
+      - roadmap.js: click singolo apriva sempre il modulo (`select()` sovrascriveva
+        `selectedId` prima del confronto) → ora click = seleziona, secondo click/Enter = apre
+      - roadmap.js: `update()` non era chiamato al primo render → stati/colori assenti
+        all'avvio; ora `render()` termina con `update()`
+- [x] Test engine: `tests/test-engine.js` — 47/47 PASS (stati, grading, soglia 70%,
+      XP, review, sblocco a catena, reset, regressione 5b "riapre done senza downgrade")
+- [x] Test E2E: `tests/e2e.js` + runner `tests/run-e2e.js` (jsdom + server HTTP locale)
+      — 33/33 PASS (render, lock, apertura, quiz passato/fallito, review, progressi, tema, reset)
+- [x] Mobile verificato: viewport meta, layout fluido (max-width/vw), media query 960px/760px,
+      SVG con scroll orizzontale voluto (`.rmwrap{overflow-x:auto}`, min-width 1080px),
+      touch target ≥40px (`.btn` 44px), `prefers-reduced-motion` rispettato
+- [x] **i18n — infrastruttura completa:**
+      - `js/store.js`: campo `lang` in defaults() + accessor `lang(pref)`, preservato al reset
+      - `js/i18n.js`: dizionario EN/IT (115 chiavi allineate), `t(key,vars)` con fallback EN,
+        plurali espliciti, `setLang/applyStatic/onChange/langs/lang/DICT`
+      - `index.html`: bottone `#lang-toggle` accanto a `#theme-toggle`
+      - `js/app.js` + `js/roadmap.js`: zero stringhe hardcoded, tutto via `I18N.t()`;
+        cambio lingua ri-renderizza la vista corrente via `I18N.onChange`
+- [x] **i18n — contenuti Level 1 in italiano (fase 1):**
+      - `js/curriculum.js`: infra traduzioni (`registerTranslation`, getter `MODULES`
+        language-aware con cache, fallback EN per modulo non tradotto)
+      - `js/curriculum-it-1.js` (networking-basics, linux-windows),
+        `js/curriculum-it-2.js` (python-basics, web-fundamentals),
+        `js/curriculum-it-3.js` (level1-assessment) — 5 moduli, 30 domande
+      - id domanda, tipo, ordine opzioni e indici risposta identici all'inglese
+        (progresso salvato e coda di ripasso restano validi); blocchi di codice verbatim
+- [x] Test coerenza traduzioni: `/tmp/opencode/test-i18n-content.js` — 228/228 PASS
+      (fallback EN, sostituzione IT, struttura identica, metadati invariati, cache per lingua)
+- [x] Test render IT end-to-end: `/tmp/opencode/test-it-render.js` — 16/16 PASS
+      (toggle EN↔IT, titolo/sezioni/obiettivi/esercizio/quiz in italiano, meccanica quiz OK,
+      ritorno a EN ripristina i contenuti inglesi)
+- [x] Regressioni verdi dopo ogni fase: engine 47/47, E2E 33/33
+
+## Da fare
+- [ ] **Traduzione contenuti — fasi rimanenti** (stesso schema di curriculum-it-*.js):
+      - Level 2: security-principles, crypto-fundamentals, authn-authz, owasp-vulns, level2-assessment
+      - Level 3: network-defense, cloud-basics, appsec-basics, level3-assessment
+      - Level 4: blue-team, red-team, forensics, grc
+      - poi: test i18n-aware per i nuovi moduli + aggiornamento STATUS.md a ogni fase
+- [ ] Test manuale su device reali (iOS/Android) — jsdom copre la logica, non il rendering
+- [ ] Valutare roadmap più "mobile-first" su schermi < 500px (ora: scroll orizzontale)
+- [ ] Cancellare `js/curriculum.js.bak` quando la riparazione è confermata stabile
+
+## Problemi
+- nessuno aperto
+
+## Come eseguire i test
+```bash
+# engine (logica pura, nessuna dipendenza)
+node tests/test-engine.js
+# E2E (richiede jsdom: npm install jsdom in /tmp/opencode)
+NODE_PATH=/tmp/opencode/node_modules node tests/run-e2e.js
+# coerenza traduzioni EN/IT (nessuna dipendenza)
+node /tmp/opencode/test-i18n-content.js
+# render contenuti italiani end-to-end (richiede jsdom)
+NODE_PATH=/tmp/opencode/node_modules node /tmp/opencode/test-it-render.js
+```
+
+## Note
+- Ordine di caricamento in index.html: store.js → i18n.js → curriculum.js →
+  curriculum-it-1.js → curriculum-it-2.js → curriculum-it-3.js → engine.js → roadmap.js → app.js
+- Stato: `{version, theme, modules:{id:{status,bestScore,attempts,lastAt,quiz,review}}, lastModule, startedAt}`
+  in localStorage `techsec.v1`; XP sempre derivato dai moduli 'done', mai persistito.
+- Regola AGENTS.md: file singoli < ~300 righe; edit con testo univoco; stop dopo 2 fallimenti uguali.

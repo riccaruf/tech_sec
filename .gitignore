@@ -1,0 +1,15 @@
+# Backup di file corrotti / di lavoro locale (non vanno pubblicati)
+*.bak
+
+# Dipendenze Node (il progetto è statico; jsdom vive fuori, in /tmp/opencode)
+node_modules/
+
+# File di sistema / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Log ed output temporanei
+*.log
+npm-debug.log*

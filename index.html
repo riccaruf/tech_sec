@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tech_sec — learn cybersecurity, step by step</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free, open-source visual roadmap for learning cybersecurity from zero to professional. Lessons, quizzes and labs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 4v9c0 7.5-5 13-12 15C9 28 4 22.5 4 15V6z' fill='%23ff4a1c'/%3E%3Cpath d='M10 15.5l4 4 8-8' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+
+<header class="top">
+  <button class="brand" id="brand" title="Back to the roadmap">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 2l12 4v9c0 7.5-5 13-12 15C9 28 4 22.5 4 15V6z" fill="var(--hot)"/><path d="M10 15.5l4 4 8-8" stroke="var(--bg)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="brand-name">tech_sec</span>
+  </button>
+  <nav class="topnav" aria-label="Main">
+    <button id="nav-roadmap" class="toplink" aria-current="page">Roadmap</button>
+    <button id="nav-progress" class="toplink">Progress</button>
+  </nav>
+  <div class="topright">
+    <span id="xp-chip" class="chip" title="Your score"></span>
+    <button id="lang-toggle" class="iconbtn langbtn" aria-label="Change language" title="Change language">EN</button>
+    <button id="theme-toggle" class="iconbtn" aria-label="Switch theme" title="Switch light/dark theme"></button>
+  </div>
+</header>
+
+<main id="view" tabindex="-1">
+  <!-- ROUTER: roadmap / module / progress views are rendered here -->
+</main>
+
+<footer class="foot">
+  <span>tech_sec MVP — free &amp; open source. Progress is stored only in your browser.</span>
+  <button id="reset-btn" class="linkbtn">Reset all progress</button>
+</footer>
+
+<div id="modal-root"></div>
+<script src="js/store.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/curriculum.js"></script>
+<script src="js/curriculum-it-1.js"></script>
+<script src="js/curriculum-it-2.js"></script>
+<script src="js/curriculum-it-3.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/roadmap.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
