@@ -50,7 +50,7 @@ console.log('--- 1. initial state ---');
 t('18 modules loaded', () => eq(C.MODULES.length, 18));
 t('unique module ids', () => eq(new Set(C.MODULES.map(m => m.id)).size, 18));
 t('total XP = 2810', () => eq(E.xpTotal(), 2810));
-t('total questions = 105', () => eq(C.MODULES.reduce((s, m) => s + m.quiz.length, 0), 105));
+t('total questions = 119', () => eq(C.MODULES.reduce((s, m) => s + m.quiz.length, 0), 119));
 t('prereq-free modules are next', () => {
   for (const m of C.MODULES.filter(x => !(x.prereq || []).length)) eq(E.statusOf(m.id), 'next', m.id);
 });

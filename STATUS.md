@@ -42,7 +42,18 @@
 - [x] Test render IT end-to-end: `tests/run-it-render.js` + `tests/it-render.js` — 16/16 PASS
       (toggle EN↔IT, titolo/sezioni/obiettivi/esercizio/quiz in italiano, meccanica quiz OK,
       ritorno a EN ripristina i contenuti inglesi)
-- [x] Regressioni verdi dopo ogni fase: engine 47/47, E2E 33/33
+- [x] **Approfondimento contenuti Level 1 (H1b, fase 1 — fatto 2026-12-20):**
+      - `js/curriculum.js` (EN): 5 moduli approfonditi — 105 → **119 quiz** totali.
+        networking-basics e linux-windows: 6 sezioni ciascuno (nuove: porte da sapere
+        a memoria, NAT/indirizzi privati; log/toolkit quotidiano, SSH/RDP); python-basics
+        e web-fundamentals: paragrafi su pip/venv/typosquat, read-only-then-log, header,
+        SameSite/Domain/Path, bearer token, 429/502/503/504, superficie d'attacco.
+        Nuove domande: nb6-8, lw6-8, py6-8, wf6-8, l1a11-12 (id nuovi, ids esistenti
+        e indici risposta invariati). Esercizio networking-basics: +1 task (`ss -tulpn`).
+      - Specchio IT completo in `js/curriculum-it-1/2/3.js` (stessa struttura, stessi
+        id/indici): test coerenza 229 → **305/305 PASS**.
+      - `tests/test-engine.js`: atteso 105 → 119 domande.
+- [x] Regressioni verdi dopo ogni fase: engine 47/47, i18n 305/305, E2E 33/33, render IT 16/16
 - [x] **Quick win — pubblicazione e CI:**
       - repo pubblico https://github.com/riccaruf/tech_sec (commit iniziale 4dff3e4)
       - GitHub Pages attivo: https://riccaruf.github.io/tech_sec/ (branch main, path /)
@@ -55,7 +66,8 @@
       - [x] H0 quick win: Pages + CI + README
       - [ ] H1a: traduzione IT Livelli 2–4 (13 moduli, 75 domande)
       - [ ] H1b: approfondimento contenuti (da ~450 a ~1500+ parole per lezione,
-            quiz 5→8-10 domande) — prima tradurre lo snapshot, poi approfondire
+            quiz 5→8-10 domande) — **Level 1 fatto (EN+IT, 119 quiz)**; restano
+            Livelli 2–4 da approfondire
       - [ ] H2: SRS sulla coda di ripasso, export/import progressi JSON,
             ricerca full-text, certificato per livello
       - [ ] H3: nuovi moduli (social engineering, IR, SIEM, container, mobile,

@@ -21,6 +21,7 @@ const MODULES = [
     'Describe the TCP/IP layers and name one protocol at each layer',
     'Trace what happens, step by step, when you visit a website',
     'Distinguish TCP from UDP and know when each is used',
+    'Recognise private address ranges and explain what NAT does to them',
   ],
   sections: [
     { h: 'Everything is a conversation between addresses', p: [
@@ -46,6 +47,17 @@ const MODULES = [
     { h: 'TCP vs UDP, in one sentence each', p: [
       '<b>TCP</b> is a reliable, ordered, connection-oriented stream — used when losing data is unacceptable (web, email, SSH).',
       '<b>UDP</b> is fire-and-forget datagrams — used when speed matters more than reliability (DNS queries, video calls, online games, QUIC/HTTP3).',
+      'Security angle: because UDP needs no handshake, spoofing its source address is cheap — that is the engine behind UDP floods and reflection-amplification DDoS (attackers send small queries to DNS/NTP servers with the victim’s address as source, and the replies storm the victim). TCP’s handshake, meanwhile, is what SYN-flood attacks exhaust.',
+    ]},
+    { h: 'The ports you should know by heart', p: [
+      'Ports split into three ranges: <b>well-known</b> (0–1023, reserved for standard services), <b>registered</b> (1024–49151, for user applications), and <b>dynamic/ephemeral</b> (49152–65535, the temporary source ports your OS picks for outgoing connections).',
+      'Memorise the ones that show up in every incident report: <b>22</b> SSH (remote shell), <b>25/587</b> SMTP (mail sending), <b>53</b> DNS (name resolution, over TCP and UDP), <b>80</b> HTTP, <b>443</b> HTTPS, <b>3389</b> RDP (Windows remote desktop), <b>445</b> SMB (Windows file sharing), <b>3306</b> MySQL, <b>5432</b> PostgreSQL, <b>8080/8443</b> alternative web ports.',
+      'Every listening port is a door. Internet-wide scanners (Shodan, Censys, plain nmap) enumerate them continuously, so a forgotten test service on port 8080 is discovered within hours. When you harden a machine, the first question is always: which ports listen, which process owns them, and who should be allowed to reach them?',
+    ]},
+    { h: 'NAT and private address spaces', p: [
+      'Almost no device on your home network has a real public IP. The ranges <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> and <code>192.168.0.0/16</code> are reserved for private use (RFC 1918): your phone might be 192.168.1.35, your laptop 192.168.1.12, the router’s LAN side 192.168.1.1. These addresses mean nothing outside your local network.',
+      'NAT (network address translation) bridges the two worlds: the router rewrites the source address of every outgoing packet to its single public IP, and keeps a table mapping each internal connection to a port number so replies find their way back. That is how thousands of devices share one public address — and why port forwarding exists: to punch an explicit hole in the NAT table for one specific service.',
+      'For security work this matters in both directions. From outside, NAT hides your devices — a poor man’s firewall, though UPnP and misconfigurations erode it — and internet-wide scanners only ever see the public edge. Inside a corporate network, however, moving laterally between hosts on private ranges is exactly what red teams practise.',
     ]},
   ],
   exercise: {
@@ -55,8 +67,9 @@ const MODULES = [
       'Run <code>ping -c 4 1.1.1.1</code>. Note the round-trip times — this measures raw reachability, no TCP involved.',
       'Run <code>nslookup example.com</code> (or <code>dig example.com</code>). Identify which DNS server answered and what IP it returned.',
       'Write down, from memory, the four steps between pressing Enter and seeing a page load. Compare with the lesson.',
+      'Run <code>ss -tulpn</code> (Linux) or <code>netstat -ano</code> (Windows). List the ports your machine listens on and guess which process owns each one.',
     ],
-    solution: 'You should have seen: a private address like 192.168.x.x (your LAN), four ICMP echo replies with small RTT, and an A record for example.com resolved by your configured DNS server. The private IP confirms your device is behind NAT — the router translates between your private address and one public address.',
+    solution: 'You should have seen: a private address like 192.168.x.x (your LAN), four ICMP echo replies with small RTT, and an A record for example.com resolved by your configured DNS server. The private IP confirms your device is behind NAT — the router translates between your private address and one public address. The listening-ports list is your attack surface in one command: every open port is a service someone could probe.',
   },
   quiz: [
     { id: 'nb1', type: 'mc', q: 'A user reports “the website loads but I can’t send email from the same machine”. The web server and mail server run on the same host. What is most likely misconfigured?',
@@ -83,6 +96,17 @@ const MODULES = [
       options: ['UDP is unreliable by design, so lossy/jittery links hurt it more than TCP-based browsing — consistent with packet loss on the path', 'UDP cannot cross routers, so the call is stuck on the LAN', 'The call app must be misconfigured to use TCP instead', 'Browsing uses UDP too, so the network cannot be the cause'],
       answer: 0,
       explain: 'TCP browsing silently retransmits lost packets, hiding loss. UDP video shows it immediately as freezes/artifacts. The behavior pattern (TCP fine, UDP degraded) points to packet loss or jitter, not a protocol misconfiguration.' },
+    { id: 'nb6', type: 'mc', q: 'Your laptop shows the address 192.168.1.35. What does that tell you?',
+      options: ['It is a public address reachable from anywhere on the Internet', 'It is a private address; the router’s NAT translates it to the public IP', 'It belongs to your ISP’s backbone network', 'It is the address of the DNS server you use'],
+      answer: 1,
+      explain: '192.168.x.x is an RFC 1918 private range: it only means something inside your local network, and NAT maps it to the router’s single public address.' },
+    { id: 'nb7', type: 'scenario', q: 'A server seems unreachable. You want to know whether the failure is on your side, in the middle of the Internet, or at the destination — hop by hop.',
+      options: ['traceroute (or tracert on Windows) to the server', 'netstat -ano on your machine', 'nslookup the server’s MX records', 'ipconfig /flushdns'],
+      answer: 0,
+      explain: 'traceroute shows every router hop and where the path stops responding — exactly the tool for localising where connectivity breaks.' },
+    { id: 'nb8', type: 'tf', q: 'Because UDP needs no handshake, it can be abused for flood and reflection-amplification attacks.',
+      answer: true,
+      explain: 'No handshake means almost no cost to send spoofed UDP datagrams — the basis of UDP floods and DNS/NTP reflection amplification.' },
   ],
 },
 
@@ -96,16 +120,19 @@ const MODULES = [
     'Understand users, groups and permissions (rwx, chmod)',
     'List, inspect and stop processes and services on both OSes',
     'Read basic logs: journalctl on Linux, Event Viewer on Windows',
+    'Reach servers remotely with SSH and RDP, and know why each is targeted',
   ],
   sections: [
     { h: 'One tree, not drives', p: [
       'Windows hides files behind drive letters (<code>C:\\</code>). Linux has <b>one tree</b> starting at <code>/</code>: everything is mounted under it. <code>/etc</code> holds configuration, <code>/var/log</code> holds logs, <code>/home</code> holds user data, <code>/bin</code> holds programs.',
+      'Peek inside <code>/etc/passwd</code> and you see the user database as plain text: one line per user, colon-separated fields — login, user id, group id, description, home directory, shell. Password hashes live separately in <code>/etc/shadow</code>, readable only by root. Windows keeps the equivalent information in the Security Account Manager database — not a readable file, but queryable with <code>net user</code> and PowerShell.',
       'The shell is the real interface. Five commands cover 80% of daily work:',
     ], html: '<pre><code>pwd                 # where am I?\nls -la              # list files, including hidden, with details\ncd /var/log         # change directory\ncat file.conf       # print a file\ngrep -i "error" app.log   # search inside files</code></pre>' },
     { h: 'Users, groups, permissions', p: [
       'Every file belongs to a user and a group, and has three permission sets: <b>owner / group / other</b>, each with <b>r</b>ead, <b>w</b>rite, e<b>x</b>ecute.',
       '<code>-rwxr-xr--</code> means: owner can read/write/execute, group can read/execute, others can only read. <code>chmod 755 file</code> sets exactly that (rwx=7, r-x=5, r--=4).',
       'Linux separates <b>root</b> (all-powerful admin) from normal users — a design choice that limits damage from a compromised account. Windows has administrators and standard users with UAC prompts.',
+      'Two details bite people: the <b>umask</b>, which subtracts permissions from everything newly created (a umask of 022 means new files are never group- or world-writable), and special bits — the sticky bit on <code>/tmp</code> stops users deleting each other’s files even though the directory is world-writable. When “who can write here?” comes up, check both.',
     ]},
     { h: 'Processes and services', p: [
       'A <b>process</b> is a running program; a <b>service</b> (daemon) is a process that runs in the background from boot — web servers, databases, SSH.',
@@ -113,6 +140,15 @@ const MODULES = [
     { h: 'Windows equivalents', p: [
       'Task Manager (or <code>tasklist</code> / <code>Get-Process</code> in PowerShell) lists processes; <code>services.msc</code> manages services; <b>Event Viewer</b> is the log console — Security log for logins, System for driver/service events.',
       'PowerShell objects are not text lines: <code>Get-Process | Where-Object {$_.CPU -gt 10}</code> filters real objects. This matters because most Windows security tooling is PowerShell-based.',
+      'Startup is the persistence side of the same coin: <code>services.msc</code> shows what launches at boot, Task Scheduler runs jobs on timers, and the Startup folder plus the registry Run keys launch programs at login. Anything that survives a reboot is usually listed in one of these four places — which is why analysts check all of them when hunting persistence.',
+    ]},
+    { h: 'Logs and the everyday toolkit', p: [
+      'When something happens, the logs remember. Linux keeps them in <code>/var/log</code> (auth.log, syslog, per-service files) and in the systemd journal, read with <code>journalctl</code>: <code>-u ssh</code> for one service, <code>-n 50</code> for the last lines, <code>-f</code> to follow live. Windows records events in <b>Event Viewer</b>: the Security log for logins and object access, System for drivers and services, Application for programs.',
+      'The daily commands are small and composable: <code>grep</code> to filter, <code>find</code> to locate files by name or age, <code>less</code> to page through output, <code>tail -f</code> to watch a log grow, <code>curl</code> to fetch URLs. PowerShell equivalents: <code>Select-String</code>, <code>Get-ChildItem</code>, <code>Get-Content -Wait</code>, <code>Invoke-WebRequest</code>. Fluency here is what turns “I have a 2 GB log” into “I have the twelve lines that matter”.',
+    ]},
+    { h: 'Remote access: SSH and RDP', p: [
+      'Administrators reach servers over the network instead of carrying a monitor. On Linux that means <b>SSH</b> (port 22): prefer key-based authentication — a private key never travels, and a weak password can be guessed while a key cannot. On Windows it means <b>RDP</b> (port 3389), the remote desktop protocol.',
+      'RDP is the single most targeted service in ransomware incidents: exposed 3389 ports with weak or reused passwords are scanned and brute-forced continuously. If you must expose remote access, put it behind a VPN, require keys or multi-factor authentication, and watch the logs — every successful login is an event worth reviewing.',
     ]},
   ],
   exercise: {
@@ -145,6 +181,17 @@ const MODULES = [
       options: ['The service binary is corrupted — reinstall it', 'The service runs as a dedicated user that cannot read the config file — fix ownership/permissions on config.env', 'The journal is always misleading; ignore it', 'You must run the service as root to fix this'],
       answer: 1,
       explain: '“Permission denied” on a specific file plus instant failure = the service account lacks read access. Running as root would mask the problem, not fix it; reinstalling changes nothing.' },
+    { id: 'lw6', type: 'mc', q: 'Which file on a Linux server lists the local user accounts?',
+      options: ['/etc/shadow', '/etc/passwd', '/etc/login.defs', '/var/log/auth.log'],
+      answer: 1,
+      explain: '/etc/passwd holds one line per user (login, uid, gid, home, shell); the password hashes are in /etc/shadow, readable only by root.' },
+    { id: 'lw7', type: 'scenario', q: 'A Windows machine behaves strangely and you suspect something starts at every boot. Where do you look first?',
+      options: ['services.msc, Task Scheduler and the Startup folder/registry Run keys', 'The Recycle Bin', 'Event Viewer’s Application log only', 'The hosts file'],
+      answer: 0,
+      explain: 'Anything that survives a reboot appears in one of the four classic persistence locations: services, scheduled tasks, Startup folder, registry Run keys.' },
+    { id: 'lw8', type: 'tf', q: 'RDP (port 3389) exposed to the Internet with weak passwords is one of the most commonly brute-forced services in ransomware incidents.',
+      answer: true,
+      explain: 'Internet-wide scanners enumerate 3389 constantly; weak or reused passwords fall quickly. Put remote access behind a VPN or MFA, and watch the login events.' },
   ],
 },
 {
@@ -157,10 +204,12 @@ const MODULES = [
     'Read and write files, and parse structured data (JSON, CSV)',
     'Make HTTP requests and inspect responses',
     'Understand why Python is the default tool for security automation',
+    'Manage script dependencies safely with pip and virtual environments',
   ],
   sections: [
     { h: 'Why Python, of all languages', p: [
       'Python wins in security because it reads like pseudocode, has a huge standard library, and every major tool (Nmap, Wireshark, Burp, Scapy, Impacket) exposes a Python API. You do not need to be a developer — you need to automate the boring 20% of an investigation.',
+      'The ecosystem matters as much as the language: <code>pip</code> installs packages from PyPI, and a <b>virtual environment</b> (<code>python3 -m venv .venv</code>) gives each project its own isolated set of packages, so two scripts can depend on different versions of the same library without fighting. Security twist: package names are typosquatted (<code>reqeusts</code> instead of <code>requests</code>), so install from exact names, pin versions in a requirements file, and treat third-party packages as code you have not reviewed yet.',
     ]},
     { h: 'The five constructs you actually need', p: [
       'Variables, <code>if/elif/else</code>, <code>for</code>/<code>while</code> loops, lists/dicts, and functions cover almost every security script:',
@@ -173,6 +222,7 @@ const MODULES = [
     ], html: '<pre><code>import requests\n\nr = requests.get("https://example.com", timeout=10)\nprint(r.status_code)          # 200\nprint(r.headers["Server"])    # what is serving it</code></pre>' },
     { h: 'The security mindset in code', p: [
       'When you write security scripts: always set <b>timeouts</b> (a hanging request must not freeze your scan), handle exceptions per-item (one bad host must not kill the run), and never hardcode credentials. These habits separate a toy script from a tool.',
+      'Two more rules for scripts that touch real infrastructure: default to <b>read-only</b> operations (GET before POST, list before delete) so a bug cannot cause damage, and log what you did — timestamps, targets, actions — because your own scan is also an event someone may have to reconstruct afterwards.',
     ]},
   ],
   exercise: {
@@ -205,6 +255,17 @@ const MODULES = [
       options: ['Both are fine for internal tools', 'verify=False disables TLS certificate validation (MITM risk) and hardcoded passwords leak via repos/logs — use a secrets manager or env vars, keep verification on', 'Only verify=False is a problem', 'Only the password is a problem'],
       answer: 1,
       explain: 'Disabling certificate verification exposes you to man-in-the-middle attacks; hardcoded credentials leak through version control, process lists and error logs. Both are real findings in any code review.' },
+    { id: 'py6', type: 'mc', q: 'Two of your scripts need different versions of the same library and keep breaking each other. What is the standard fix?',
+      options: ['Install both versions globally and hope imports pick the right one', 'Give each project its own virtual environment (python3 -m venv) with pinned requirements', 'Rename the library in one script', 'Delete the older script'],
+      answer: 1,
+      explain: 'Virtual environments isolate dependencies per project; pinning versions in a requirements file makes them reproducible on any machine.' },
+    { id: 'py7', type: 'scenario', q: 'A script opens a log file, processes it, and is run in a loop over hundreds of files. After a while it crashes with “Too many open files”. Most likely cause?',
+      options: ['The log files are too large to read', 'The script opens files without closing them — use <code>with open(...)</code> so each file closes automatically, even on errors', 'Python has a bug with loops', 'The files are in the wrong directory'],
+      answer: 1,
+      explain: 'Each open() without a matching close() leaks a file descriptor; after enough leaks you hit the OS limit. The with statement guarantees the file is closed even if an exception is raised.' },
+    { id: 'py8', type: 'tf', q: 'Installing a package named like a popular one (a “typosquat”, e.g. reqeusts instead of requests) is a realistic supply-chain risk.',
+      answer: true,
+      explain: 'Typosquatted packages can carry malware or exfiltrate data on install. Install exact names, pin versions, and review requirements files before running them.' },
   ],
 },
 
@@ -218,20 +279,29 @@ const MODULES = [
     'Explain cookies, sessions and why HTTP is stateless',
     'Distinguish authentication from authorization in web terms',
     'Recognize the difference between 401, 403, 404 and 500',
+    'Recognise why input validation and output encoding are the root of most web bugs',
   ],
   sections: [
     { h: 'HTTP is a letter, not a connection', p: [
       'Each HTTP request is an independent letter: a <b>method</b> (GET, POST, PUT, DELETE), a <b>path</b>, headers, and optionally a body. The server answers with a <b>status code</b>, headers and a body. Nothing remembers the previous letter — that is “stateless”.',
+      'A few headers do the heavy lifting: <code>Host</code> (which site you want — one IP can host many domains), <code>Cookie</code> (your session token going out), <code>Authorization</code> (credentials or tokens), <code>Content-Type</code> (the body’s format — guessing it wrong is a classic bug), <code>User-Agent</code> (who is asking). Reading these five tells you most of what happened in a request.',
     ], html: '<pre><code>GET /account HTTP/1.1\nHost: example.com\nCookie: sessionid=abc123\n\nHTTP/1.1 200 OK\nSet-Cookie: sessionid=abc123; HttpOnly; Secure\nContent-Type: text/html</code></pre>' },
     { h: 'Cookies and sessions: memory for a stateless protocol', p: [
       'Because HTTP forgets, the web invented <b>sessions</b>: the server generates a random token (the session id), stores “token → user” in its database or cache, and hands the token to the browser as a <b>cookie</b>. The browser then presents it on every request.',
       'Two flags matter for security: <code>HttpOnly</code> (JavaScript cannot read the cookie — mitigates token theft via XSS) and <code>Secure</code> (only sent over HTTPS).',
+      'A third, <code>SameSite</code>, controls when the browser sends the cookie on cross-site requests: <code>Strict</code> or <code>Lax</code> blocks it on requests triggered from other sites, which is the modern first line of defence against CSRF. Cookies also have a <code>Domain</code> and <code>Path</code> scope — a cookie set for <code>.example.com</code> is sent to every subdomain, which is why a compromised subdomain can be a stepping stone.',
     ]},
     { h: 'Authentication vs authorization', p: [
       '<b>Authentication</b> = who are you? (password, MFA, certificate). <b>Authorization</b> = what may you do? (roles, permissions). A 401 means “not authenticated”; a 403 means “authenticated, but not allowed”. Confusing these two is the root of many real breaches: a user logs in fine (auth OK) but can read another user’s invoice (authz broken).',
+      'How identity travels matters too. Classic web apps use a <b>session cookie</b> (server keeps state, browser holds an opaque id). APIs increasingly use <b>bearer tokens</b> (often JWTs) sent in the <code>Authorization: Bearer …</code> header. The catch: a stolen bearer token works until it expires unless the server actively revokes it — so short lifetimes, refresh flows, and revocation lists are not optional extras.',
     ]},
     { h: 'Status codes you must know cold', p: [
       '<b>200</b> OK · <b>301/302</b> redirects · <b>400</b> bad request · <b>401</b> unauthenticated · <b>403</b> forbidden · <b>404</b> not found · <b>500</b> server error. When testing or debugging, the code tells you which layer failed and what to try next.',
+      'A few more show up in real incidents: <b>429</b> Too Many Requests (rate limiting — you or a scanner tripped a threshold), and the gateway family <b>502</b> Bad Gateway / <b>503</b> Unavailable / <b>504</b> Gateway Timeout, which mean a reverse proxy (nginx, a load balancer) could not get a healthy answer from the upstream app. 502/503/504 usually point at the backend being down or overloaded, not at the proxy itself.',
+    ]},
+    { h: 'The attack surface in one page', p: [
+      'Every web input is a potential injection point. Four failure patterns cover most real bugs. <b>XSS</b> (cross-site scripting): the app renders attacker-controlled script into a page, stealing sessions or defacing content. <b>SQL injection</b>: user input is concatenated into a database query, letting an attacker read or modify data. <b>CSRF</b>: a logged-in user is tricked into sending an authenticated request they did not intend. <b>Broken access control / IDOR</b>: the app fails to check that the requester may touch the requested object.',
+      'The common root cause is <b>trusting user input</b>. The fixes are boring and reliable: validate and encode output (XSS), use parameterized queries instead of string building (SQLi), require anti-CSRF tokens and SameSite cookies (CSRF), and check object-level permissions on every request (IDOR). None of these are exotic — they are the difference between a toy app and a defensible one, and they reappear at every later level.',
     ]},
   ],
   exercise: {
@@ -264,6 +334,17 @@ const MODULES = [
       options: ['The session is broken — restart it', 'Authentication succeeded (you reached /account); the delete action is refused because your role lacks permission — an authorization decision, working as designed or misconfigured', 'The server crashed', 'The redirect chain indicates a DDoS'],
       answer: 1,
       explain: 'The flow shows a healthy auth cycle. The 403 on delete means the identity is known but not permitted for that action — exactly what authorization codes are for.' },
+    { id: 'wf6', type: 'mc', q: 'Why does a web application need sessions, given that HTTP is stateless?',
+      options: ['Because HTTP cannot carry cookies', 'Because every request is independent, so the app needs a way to recognise “the same user” across requests — the session id links them', 'Because servers cannot store data', 'Because browsers block scripts'],
+      answer: 1,
+      explain: 'Stateless means each request stands alone; the session id is the glue that lets the server reconstruct who is asking on every new request.' },
+    { id: 'wf7', type: 'scenario', q: 'A site “remembers” your shopping cart while you browse, but logs you out every time you open a new tab. What is the most likely cause?',
+      options: ['The cookie has no Domain set', 'The session cookie is not persisted across tabs (no Max-Age/Expires, or a SameSite/Secure misconfiguration), so each tab starts without the session', 'The server returns 500', 'The browser does not support HTTP'],
+      answer: 1,
+      explain: 'A session cookie without an expiry lives only for one browser session; SameSite/Secure/Domain misconfiguration are the usual suspects when cookies behave inconsistently across tabs or sites.' },
+    { id: 'wf8', type: 'tf', q: 'A 502 Bad Gateway response means the web application itself threw an unhandled error.',
+      answer: false,
+      explain: '502 means a gateway or reverse proxy could not get a valid response from the upstream server — the failure is between the proxy and the app, not necessarily inside the app. An unhandled app error is usually a 500.' },
   ],
 },
 {
@@ -278,7 +359,7 @@ const MODULES = [
   ],
   sections: [
     { h: 'How this assessment works', p: [
-      'Ten questions mixing multiple choice, true/false and scenarios from all Level 1 modules. You need <b>70%</b> to pass. Failed questions are collected for review — you can retake as many times as you want, and the roadmap will point you back to the specific module for anything you keep missing.',
+      'Twelve questions mixing multiple choice, true/false and scenarios from all Level 1 modules. You need <b>70%</b> to pass. Failed questions are collected for review — you can retake as many times as you want, and the roadmap will point you back to the specific module for anything you keep missing.',
     ]},
   ],
   exercise: {
@@ -328,6 +409,14 @@ const MODULES = [
       options: ['Nothing — XSS is unrelated to cookies', 'Injected JavaScript can now read document.cookie and exfiltrate the session token, turning XSS into account takeover', 'The cookie becomes permanent', 'HTTPS stops working'],
       answer: 1,
       explain: 'HttpOnly exists precisely so injected scripts cannot steal session tokens. Without it, a single XSS can escalate to full account takeover — defense in depth in action.' },
+    { id: 'l1a11', type: 'mc', q: 'Which combination of commands would you use to see which processes are listening on ports on a Windows machine?',
+      options: ['ps aux | grep LISTEN', 'netstat -ano (or Get-NetTCPConnection -State Listen in PowerShell)', 'lsof -i -P', 'ss -tulpn'],
+      answer: 1,
+      explain: 'netstat -ano shows listening sockets with PIDs on Windows; ss/lsof/ps are Linux/macOS tools. On modern Windows, Get-NetTCPConnection is the PowerShell-native equivalent.' },
+    { id: 'l1a12', type: 'scenario', q: 'A junior analyst runs a Python script that installs a package from PyPI, but mistypes the name and accidentally installs a look-alike package. The script then fails. What should they have done differently?',
+      options: ['Typed faster', 'Verified the exact package name on pypi.org before installing, and pinned dependencies in a requirements.txt from a trusted source', 'Used a different programming language', 'Installed as root to avoid permission errors'],
+      answer: 1,
+      explain: 'Typosquatting is a real supply-chain risk: look-alike names on package registries can ship malware. Always verify the name, prefer pinned requirements from a vetted list, and install in a virtualenv.' },
   ],
 },
 

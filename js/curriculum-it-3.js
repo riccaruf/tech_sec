@@ -18,7 +18,7 @@ Curriculum.registerTranslation('it', [
     ],
     sections: [
       { h: 'Come funziona questa verifica', p: [
-        'Dieci domande che mescolano scelta multipla, vero/falso e scenari da tutti i moduli del Livello 1. Ti serve il <b>70%</b> per passare. Le domande fallite vengono raccolte per il ripasso — puoi rifarla quante volte vuoi, e la roadmap ti rinvierà al modulo specifico per tutto ciò che continui a sbagliare.',
+        'Dodici domande che mescolano scelta multipla, vero/falso e scenari da tutti i moduli del Livello 1. Ti serve il <b>70%</b> per passare. Le domande fallite vengono raccolte per il ripasso — puoi rifarla quante volte vuoi, e la roadmap ti rinvierà al modulo specifico per tutto ciò che continui a sbagliare.',
       ]},
     ],
     exercise: {
@@ -68,6 +68,14 @@ Curriculum.registerTranslation('it', [
         options: ['Nulla — XSS non c\'entra con i cookie', 'Il JavaScript iniettato ora può leggere document.cookie ed esfiltrare il token di sessione, trasformando XSS in takeover dell\'account', 'Il cookie diventa permanente', 'HTTPS smette di funzionare'],
         answer: 1,
         explain: 'HttpOnly esiste proprio perché gli script iniettati non possano rubare token di sessione. Senza, un solo XSS può escalare a takeover completo dell\'account — defense in depth in azione.' },
+      { id: 'l1a11', type: 'mc', q: 'Quale combinazione di comandi useresti per vedere quali processi sono in ascolto su porte in una macchina Windows?',
+        options: ['ps aux | grep LISTEN', 'netstat -ano (o Get-NetTCPConnection -State Listen in PowerShell)', 'lsof -i -P', 'ss -tulpn'],
+        answer: 1,
+        explain: 'netstat -ano mostra le socket in ascolto con i PID su Windows; ss/lsof/ps sono strumenti Linux/macOS. Su Windows moderno, Get-NetTCPConnection è l\'equivalente nativo PowerShell.' },
+      { id: 'l1a12', type: 'scenario', q: 'Un analista junior esegue uno script Python che installa un pacchetto da PyPI, ma digita male il nome e installa per sbaglio un pacchetto simile. Poi lo script fallisce. Cosa avrebbe dovuto fare diversamente?',
+        options: ['Digitare più veloce', 'Verificare il nome esatto del pacchetto su pypi.org prima di installarlo, e fissare le dipendenze in un requirements.txt da una fonte fidata', 'Usare un linguaggio di programmazione diverso', 'Installare come root per evitare errori di permessi'],
+        answer: 1,
+        explain: 'Il typosquatting è un rischio reale della supply chain: nomi simili sui registry dei pacchetti possono portare malware. Verifica sempre il nome, preferisci requirements fissati da una lista verificata, e installa in un virtualenv.' },
     ],
   },
 ]);
